@@ -278,12 +278,22 @@ class RemoteControlApp(tk.Tk):
     def _bind_canvas(self, canvas: tk.Canvas) -> None:
         canvas.bind("<Configure>", lambda _e: self._redraw_last_frame())
         canvas.bind("<Motion>", self._mouse_move)
-        canvas.bind("<ButtonPress-1>", lambda e: self._mouse_button(e, "left", True))
-        canvas.bind("<ButtonRelease-1>", lambda e: self._mouse_button(e, "left", False))
-        canvas.bind("<ButtonPress-2>", lambda e: self._mouse_button(e, "middle", True))
-        canvas.bind("<ButtonRelease-2>", lambda e: self._mouse_button(e, "middle", False))
-        canvas.bind("<ButtonPress-3>", lambda e: self._mouse_button(e, "right", True))
-        canvas.bind("<ButtonRelease-3>", lambda e: self._mouse_button(e, "right", False))
+        # Aqua Tk numbers the secondary and middle buttons differently.
+        windowing_system = canvas.tk.call("tk", "windowingsystem")
+        if windowing_system == "aqua":
+            button_map = {1: "left", 2: "right", 3: "middle"}
+        else:
+            button_map = {1: "left", 2: "middle", 3: "right"}
+
+        for number, button in button_map.items():
+            canvas.bind(
+                f"<ButtonPress-{number}>",
+                lambda e, b=button: self._mouse_button(e, b, True),
+            )
+            canvas.bind(
+                f"<ButtonRelease-{number}>",
+                lambda e, b=button: self._mouse_button(e, b, False),
+            )
         canvas.bind("<MouseWheel>", self._mouse_wheel)
         canvas.bind("<Button-4>", lambda _e: self._send_scroll(1))
         canvas.bind("<Button-5>", lambda _e: self._send_scroll(-1))
